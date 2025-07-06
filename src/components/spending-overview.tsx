@@ -49,7 +49,7 @@ export function SpendingOverview() {
               <CardDescription>{receipt.date}</CardDescription>
             </CardHeader>
             <CardContent className="flex-grow flex flex-col justify-end">
-              <div className="text-3xl font-bold font-headline mb-4">${receipt.total.toFixed(2)}</div>
+              <div className="text-3xl font-bold font-headline mb-4">₹{receipt.total.toFixed(2)}</div>
               <DialogTrigger asChild>
                 <Button className="w-full">View Details</Button>
               </DialogTrigger>

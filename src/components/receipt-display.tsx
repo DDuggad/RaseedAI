@@ -59,8 +59,8 @@ export function ReceiptDisplay({ receipt }: ReceiptDisplayProps) {
                   <TableRow key={index}>
                     <TableCell className="font-medium">{item.description}</TableCell>
                     <TableCell className="text-center">{item.quantity}</TableCell>
-                    <TableCell className="text-right">${item.price.toFixed(2)}</TableCell>
-                    <TableCell className="text-right font-semibold">${(item.price * item.quantity).toFixed(2)}</TableCell>
+                    <TableCell className="text-right">₹{item.price.toFixed(2)}</TableCell>
+                    <TableCell className="text-right font-semibold">₹{(item.price * item.quantity).toFixed(2)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -70,7 +70,7 @@ export function ReceiptDisplay({ receipt }: ReceiptDisplayProps) {
               <div className="w-full max-w-xs">
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span>${receipt.total.toFixed(2)}</span>
+                  <span>₹{receipt.total.toFixed(2)}</span>
                 </div>
               </div>
             </div>
@@ -90,7 +90,7 @@ export function ReceiptDisplay({ receipt }: ReceiptDisplayProps) {
               </div>
             </div>
             <Button onClick={handleAddToWallet} className="w-full mt-4 bg-accent hover:bg-accent/90">
-              Add to Google Wallet
+              Add to Wallet (Simulated)
             </Button>
         </div>
       </div>
