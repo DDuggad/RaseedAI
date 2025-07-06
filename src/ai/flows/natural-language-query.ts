@@ -1,0 +1,52 @@
+'use server';
+
+/**
+ * @fileOverview This file defines a Genkit flow for answering natural language questions about spending habits.
+ *
+ * - answerSpendingQuery - A function that accepts a natural language query and returns an answer.
+ * - AnswerSpendingQueryInput - The input type for the answerSpendingQuery function.
+ * - AnswerSpendingQueryOutput - The return type for the answerSpendingQuery function.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const AnswerSpendingQueryInputSchema = z.object({
+  query: z.string().describe('A natural language question about spending habits.'),
+  receiptData: z.string().describe('JSON string of receipt data.'),
+});
+export type AnswerSpendingQueryInput = z.infer<typeof AnswerSpendingQueryInputSchema>;
+
+const AnswerSpendingQueryOutputSchema = z.object({
+  answer: z.string().describe('The answer to the natural language question.'),
+});
+export type AnswerSpendingQueryOutput = z.infer<typeof AnswerSpendingQueryOutputSchema>;
+
+export async function answerSpendingQuery(input: AnswerSpendingQueryInput): Promise<AnswerSpendingQueryOutput> {
+  return answerSpendingQueryFlow(input);
+}
+
+const prompt = ai.definePrompt({
+  name: 'answerSpendingQueryPrompt',
+  input: {schema: AnswerSpendingQueryInputSchema},
+  output: {schema: AnswerSpendingQueryOutputSchema},
+  prompt: `You are a helpful AI assistant that answers questions about a user's spending habits based on their receipt data.
+
+Here is the receipt data in JSON format:
+{{{receiptData}}}
+
+Now, answer the following question:
+{{{query}}}`,
+});
+
+const answerSpendingQueryFlow = ai.defineFlow(
+  {
+    name: 'answerSpendingQueryFlow',
+    inputSchema: AnswerSpendingQueryInputSchema,
+    outputSchema: AnswerSpendingQueryOutputSchema,
+  },
+  async input => {
+    const {output} = await prompt(input);
+    return output!;
+  }
+);

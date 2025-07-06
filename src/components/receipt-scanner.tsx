@@ -1,0 +1,152 @@
+'use client';
+
+import { useState, useCallback } from 'react';
+import { UploadCloud, LoaderCircle, AlertCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { extractLineItems } from '@/ai/flows/extract-line-items';
+import type { Receipt, LineItem } from '@/types';
+import { ReceiptDisplay } from './receipt-display';
+import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { Button } from './ui/button';
+
+type ScanState = 'idle' | 'scanning' | 'success' | 'error';
+
+export function ReceiptScanner() {
+  const { toast } = useToast();
+  const { addReceipt } = useReceiptStore();
+  const [scanState, setScanState] = useState<ScanState>('idle');
+  const [scannedReceipt, setScannedReceipt] = useState<Receipt | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const handleFileChange = useCallback(async (file: File | null) => {
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid File Type',
+        description: 'Please upload an image file.',
+      });
+      return;
+    }
+
+    setScanState('scanning');
+    setErrorMessage('');
+    setScannedReceipt(null);
+
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = async () => {
+      const receiptDataUri = reader.result as string;
+      try {
+        const result = await extractLineItems({ receiptDataUri });
+        if (!result.lineItems || result.lineItems.length === 0) {
+            throw new Error('No line items found. Please try another image.');
+        }
+
+        const total = result.lineItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+        const newReceipt: Receipt = {
+          id: new Date().toISOString(),
+          date: new Date().toLocaleDateString(),
+          lineItems: result.lineItems,
+          total,
+          imageDataUri: receiptDataUri,
+        };
+        setScannedReceipt(newReceipt);
+        setScanState('success');
+      } catch (error) {
+        console.error('AI processing failed:', error);
+        const message = error instanceof Error ? error.message : 'An unknown error occurred.';
+        setErrorMessage(message);
+        setScanState('error');
+        toast({
+          variant: 'destructive',
+          title: 'Scan Failed',
+          description: message,
+        });
+      }
+    };
+    reader.onerror = () => {
+      setErrorMessage('Failed to read the file.');
+      setScanState('error');
+    };
+  }, [toast]);
+
+  const onDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+  };
+
+  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files?.[0];
+    handleFileChange(file || null);
+  };
+  
+  const handleSaveReceipt = () => {
+    if (scannedReceipt) {
+      addReceipt(scannedReceipt);
+      toast({
+        title: 'Receipt Saved!',
+        description: 'You can view it in the Spending Overview.',
+      });
+      resetScanner();
+    }
+  };
+
+  const resetScanner = () => {
+    setScanState('idle');
+    setScannedReceipt(null);
+    setErrorMessage('');
+  };
+
+  return (
+    <div className="w-full">
+      {scanState === 'idle' && (
+        <div
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          className="relative flex flex-col items-center justify-center w-full p-12 border-2 border-dashed rounded-lg cursor-pointer hover:bg-accent/20 transition-colors"
+        >
+          <UploadCloud className="w-12 h-12 text-muted-foreground" />
+          <p className="mt-4 text-center text-muted-foreground">
+            <span className="font-semibold text-accent">Click to upload</span> or drag and drop a receipt image
+          </p>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          />
+        </div>
+      )}
+
+      {scanState === 'scanning' && (
+        <div className="flex flex-col items-center justify-center p-12 text-center">
+          <LoaderCircle className="w-12 h-12 animate-spin text-primary" />
+          <p className="mt-4 font-semibold text-lg">Scanning your receipt...</p>
+          <p className="text-muted-foreground">The AI is working its magic.</p>
+        </div>
+      )}
+
+      {scanState === 'error' && (
+        <div className="flex flex-col items-center justify-center p-12 text-center text-destructive-foreground bg-destructive/80 rounded-lg">
+          <AlertCircle className="w-12 h-12" />
+          <p className="mt-4 font-semibold text-lg">Oops! Something went wrong.</p>
+          <p className="max-w-md mt-1">{errorMessage}</p>
+          <Button variant="secondary" onClick={resetScanner} className="mt-6">Try Again</Button>
+        </div>
+      )}
+      
+      {scanState === 'success' && scannedReceipt && (
+        <div>
+            <h2 className="text-xl font-headline font-semibold mb-4">Scanned Receipt Details</h2>
+            <ReceiptDisplay receipt={scannedReceipt} />
+            <div className="flex justify-end gap-2 mt-6">
+                <Button variant="outline" onClick={resetScanner}>Scan Another</Button>
+                <Button onClick={handleSaveReceipt} className="bg-accent hover:bg-accent/90">Save Receipt</Button>
+            </div>
+        </div>
+      )}
+    </div>
+  );
+}
