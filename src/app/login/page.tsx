@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import { 
   GoogleAuthProvider, 
@@ -20,7 +19,6 @@ import { LoaderCircle } from 'lucide-react';
 
 export default function LoginPage() {
   const { toast } = useToast();
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -33,8 +31,7 @@ export default function LoginPage() {
     try {
       await signInWithPopup(auth, provider);
       // On successful sign-in, AuthProvider will detect the change,
-      // and we redirect here to ensure the flow is complete.
-      router.push('/');
+      // and AppLayout will handle the redirect.
     } catch (error: any) {
       console.error("Google sign-in error", error);
        if (error.code !== 'auth/popup-closed-by-user') {
@@ -54,8 +51,7 @@ export default function LoginPage() {
     setIsSigningUp(true);
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      // On successful sign-up, redirect to the main app.
-      router.push('/');
+      // On successful sign-up, AppLayout will handle the redirect.
     } catch (error: any) {
       console.error("Sign-up error", error);
        toast({
@@ -73,8 +69,7 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // On successful sign-in, redirect to the main app.
-      router.push('/');
+      // On successful sign-in, AppLayout will handle the redirect.
     } catch (error: any)
     {
       console.error("Sign-in error", error);

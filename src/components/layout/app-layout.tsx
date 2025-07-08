@@ -29,17 +29,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
 
   useEffect(() => {
-    // Wait until the initial auth state is determined.
+    // Don't do anything until the auth state is determined.
     if (isLoading) {
       return;
     }
 
     const onLoginPage = pathname === '/login';
 
-    // If user is not logged in, and not on the login page, redirect them to the login page.
+    // If the user is not logged in and is trying to access a protected page,
+    // redirect them to the login page.
     if (!user && !onLoginPage) {
       router.push('/login');
-      return;
+    }
+
+    // If the user is logged in and is on the login page,
+    // redirect them to the main application page.
+    if (user && onLoginPage) {
+      router.push('/');
     }
   }, [user, isLoading, pathname, router]);
 
@@ -52,14 +58,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If there's no user, and we are on the login page, render the login page.
-  // The useEffect handles redirecting from other pages.
-  if (!user && pathname === '/login') {
-    return <>{children}</>;
-  }
-
-  // If we have a user, we can show the main app layout.
+  // If a user is logged in, show the main app layout.
+  // The useEffect handles redirecting away from the login page if necessary.
   if (user) {
+    // If a redirect is in progress (e.g., from /login to /), show a loader.
+    if (pathname === '/login') {
+       return (
+        <div className="flex h-screen w-full items-center justify-center bg-background">
+          <LoaderCircle className="animate-spin size-8 text-primary" />
+        </div>
+      );
+    }
+    
     return (
       <SidebarProvider>
         <Sidebar>
@@ -129,9 +139,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </SidebarProvider>
     );
   }
+
+  // If there's no user, and we are on the login page, render the login page.
+  if (!user && pathname === '/login') {
+    return <>{children}</>;
+  }
   
-  // Fallback: If no user and not on login page, the useEffect is redirecting,
-  // so show a loader.
+  // Fallback: If no user and not on login page, a redirect is in progress.
+  // Show a loader.
   return (
     <div className="flex h-screen w-full items-center justify-center bg-background">
       <LoaderCircle className="animate-spin size-8 text-primary" />
