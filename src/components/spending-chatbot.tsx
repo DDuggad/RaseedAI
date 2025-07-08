@@ -44,7 +44,10 @@ export function SpendingChatbot() {
     setQuery('');
 
     try {
-      const receiptData = JSON.stringify(receipts);
+      // Omit imageDataUri to avoid exceeding token limit
+      const sanitizedReceipts = receipts.map(({ imageDataUri, ...rest }) => rest);
+      const receiptData = JSON.stringify(sanitizedReceipts);
+      
       const result = await answerSpendingQuery({ query, receiptData });
       const botMessage: Message = { role: 'bot', content: result.answer };
       setMessages((prev) => [...prev, botMessage]);
