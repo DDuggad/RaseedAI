@@ -5,7 +5,7 @@ import { UploadCloud, LoaderCircle, AlertCircle, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { extractLineItems } from '@/ai/flows/extract-line-items';
 import { ReceiptDisplay } from './receipt-display';
-import { useFirestoreReceipts, type ReceiptForUpload } from '@/hooks/use-firestore-receipts';
+import { useReceiptStore } from '@/hooks/use-receipt-store';
 import { Button } from './ui/button';
 import type { Receipt } from '@/types';
 
@@ -14,7 +14,7 @@ type ScannableReceipt = Omit<Receipt, 'id' | 'userId'>;
 
 export function ReceiptScanner() {
   const { toast } = useToast();
-  const { addReceipt } = useFirestoreReceipts();
+  const { addReceipt } = useReceiptStore();
   const [scanState, setScanState] = useState<ScanState>('idle');
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -57,12 +57,10 @@ export function ReceiptScanner() {
         
         let formattedDate;
         try {
-            // Validate the date format from the AI
             const parsedDate = new Date(result.transactionDate);
             if (isNaN(parsedDate.getTime())) {
                 throw new Error('Invalid date format from AI');
             }
-            // Re-format to a consistent YYYY-MM-DD to be safe
             formattedDate = parsedDate.toISOString().split('T')[0];
         } catch (e) {
             console.warn("Could not parse extracted date, falling back to today's date.");
@@ -112,31 +110,29 @@ export function ReceiptScanner() {
     setEditedReceipt(rest);
   }, []);
 
-  const handleSaveReceipt = async () => {
+  const handleSaveReceipt = () => {
     if (editedReceipt) {
       setIsSaving(true);
-      const receiptToUpload: ReceiptForUpload = {
-        ...editedReceipt,
-        imageDataUri: editedReceipt.imageUrl,
-      };
-      
-      try {
-        await addReceipt(receiptToUpload);
-        toast({
-          title: 'Receipt Saved!',
-          description: 'You can now find it in the spending overview.',
-        });
-        resetScanner();
-      } catch (error) {
-         console.error('Failed to save receipt:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Save Failed',
-          description: 'There was an error saving your receipt. Please try again.',
-        });
-      } finally {
-        setIsSaving(false);
-      }
+      // Simulate a short delay for better UX, since local saving is instant
+      setTimeout(() => {
+        try {
+          addReceipt(editedReceipt);
+          toast({
+            title: 'Receipt Saved!',
+            description: 'The receipt is now saved on this device.',
+          });
+          resetScanner();
+        } catch (error) {
+          console.error('Failed to save receipt locally:', error);
+          toast({
+            variant: 'destructive',
+            title: 'Save Failed',
+            description: 'There was an error saving your receipt locally.',
+          });
+        } finally {
+          setIsSaving(false);
+        }
+      }, 500); // 500ms delay
     }
   };
 

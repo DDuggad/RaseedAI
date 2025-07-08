@@ -5,7 +5,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { useFirestoreReceipts } from '@/hooks/use-firestore-receipts';
+import { useReceiptStore } from '@/hooks/use-receipt-store';
 import { answerSpendingQuery } from '@/ai/flows/natural-language-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,8 +19,13 @@ interface Message {
 }
 
 export function SpendingChatbot() {
-  const { receipts, isLoading: isReceiptsLoading } = useFirestoreReceipts();
-  const [messages, setMessages] = useState<Message[]>([]);
+  const { receipts } = useReceiptStore();
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      role: 'bot',
+      content: "I can answer questions about your locally saved receipts. What would you like to know?",
+    },
+  ]);
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -84,13 +89,7 @@ export function SpendingChatbot() {
       </CardHeader>
       <CardContent>
         <div className="h-64 overflow-y-auto p-4 border rounded-md mb-4 flex flex-col gap-4 bg-muted/20">
-          {messages.length === 0 ? (
-            <div className="text-center text-muted-foreground m-auto">
-              <p>Ask me anything about your saved receipts!</p>
-              <p className="text-sm">e.g., "How much did I spend on groceries?"</p>
-            </div>
-          ) : (
-            messages.map((msg, index) => (
+          {messages.map((msg, index) => (
               <div
                 key={index}
                 className={`flex gap-2 items-start ${
@@ -113,7 +112,7 @@ export function SpendingChatbot() {
                 </div>
               </div>
             ))
-          )}
+          }
           {isLoading && (
             <div className="flex gap-2 items-start">
               <div className="p-2 rounded-full bg-primary/20 shrink-0">
@@ -131,12 +130,12 @@ export function SpendingChatbot() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g., What was my most expensive receipt?"
-            disabled={isLoading || isReceiptsLoading}
+            disabled={isLoading}
           />
           <Button
             type="submit"
             size="icon"
-            disabled={isLoading || !query.trim() || isReceiptsLoading}
+            disabled={isLoading || !query.trim()}
           >
             {isLoading ? (
               <LoaderCircle className="animate-spin" />

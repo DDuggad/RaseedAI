@@ -1,10 +1,9 @@
 'use client';
 
-import { useFirestoreReceipts } from '@/hooks/use-firestore-receipts';
+import { useReceiptStore } from '@/hooks/use-receipt-store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from './ui/button';
 import { ReceiptDisplay } from './receipt-display';
-import { Skeleton } from './ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import { FileQuestion, Trash2 } from 'lucide-react';
@@ -12,43 +11,16 @@ import { useToast } from '@/hooks/use-toast';
 import type { Receipt } from '@/types';
 
 export function SpendingOverview() {
-  const { receipts, deleteReceipt, isLoading } = useFirestoreReceipts();
+  const { receipts, deleteReceipt } = useReceiptStore();
   const { toast } = useToast();
 
   const handleDelete = (receipt: Receipt) => {
-    deleteReceipt(receipt).then(() => {
-      toast({
-        title: 'Receipt Deleted',
-        description: 'The receipt has been successfully removed.',
-      });
-    }).catch(error => {
-      console.error("Failed to delete receipt", error);
-      toast({
-        variant: 'destructive',
-        title: 'Delete Failed',
-        description: 'There was a problem deleting your receipt.',
-      });
+    deleteReceipt(receipt.id);
+    toast({
+      title: 'Receipt Deleted',
+      description: 'The receipt has been removed from this device.',
     });
   };
-
-  if (isLoading) {
-    return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {[...Array(4)].map((_, i) => (
-          <Card key={i}>
-            <CardHeader>
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-            </CardHeader>
-            <CardContent>
-               <Skeleton className="h-8 w-1/3 mb-4" />
-              <Skeleton className="h-10 w-full" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
-  }
 
   if (receipts.length === 0) {
     return (
@@ -81,7 +53,7 @@ export function SpendingOverview() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete this receipt.
+                      This action cannot be undone. This will permanently delete this receipt from your device.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
