@@ -36,12 +36,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
     const onLoginPage = pathname === '/login';
 
-    // If user is logged in, but on the login page, redirect them to the home page.
-    if (user && onLoginPage) {
-      router.push('/');
-      return;
-    }
-
     // If user is not logged in, and not on the login page, redirect them to the login page.
     if (!user && !onLoginPage) {
       router.push('/login');
@@ -65,7 +59,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   // If we have a user, we can show the main app layout.
-  // The useEffect above will handle redirecting from the login page if necessary.
   if (user) {
     return (
       <SidebarProvider>
