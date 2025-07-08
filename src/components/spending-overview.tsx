@@ -1,6 +1,6 @@
 'use client';
 
-import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { useFirestoreReceipts } from '@/hooks/use-firestore-receipts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from './ui/button';
 import { ReceiptDisplay } from './receipt-display';
@@ -9,29 +9,39 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import { FileQuestion, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import type { Receipt } from '@/types';
 
 export function SpendingOverview() {
-  const { receipts, deleteReceipt, isInitialized } = useReceiptStore();
+  const { receipts, deleteReceipt, isLoading } = useFirestoreReceipts();
   const { toast } = useToast();
 
-  const handleDelete = (id: string) => {
-    deleteReceipt(id);
-    toast({
-      title: 'Receipt Deleted',
-      description: 'The receipt has been successfully removed.',
+  const handleDelete = (receipt: Receipt) => {
+    deleteReceipt(receipt).then(() => {
+      toast({
+        title: 'Receipt Deleted',
+        description: 'The receipt has been successfully removed.',
+      });
+    }).catch(error => {
+      console.error("Failed to delete receipt", error);
+      toast({
+        variant: 'destructive',
+        title: 'Delete Failed',
+        description: 'There was a problem deleting your receipt.',
+      });
     });
   };
 
-  if (!isInitialized) {
+  if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {[...Array(3)].map((_, i) => (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {[...Array(4)].map((_, i) => (
           <Card key={i}>
             <CardHeader>
-              <Skeleton className="h-6 w-1/2" />
-              <Skeleton className="h-4 w-1/4" />
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
             </CardHeader>
             <CardContent>
+               <Skeleton className="h-8 w-1/3 mb-4" />
               <Skeleton className="h-10 w-full" />
             </CardContent>
           </Card>
@@ -52,7 +62,7 @@ export function SpendingOverview() {
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {receipts.slice().reverse().map((receipt) => (
+      {receipts.map((receipt) => (
         <Dialog key={receipt.id}>
           <Card className="flex flex-col">
             <CardHeader className="flex flex-row items-start justify-between">
@@ -76,7 +86,7 @@ export function SpendingOverview() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleDelete(receipt.id)} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
+                    <AlertDialogAction onClick={() => handleDelete(receipt)} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
                       Delete
                     </AlertDialogAction>
                   </AlertDialogFooter>

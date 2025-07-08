@@ -6,9 +6,10 @@ export interface LineItem {
 
 export interface Receipt {
   id: string;
+  userId: string;
   merchantName: string;
   date: string;
   lineItems: LineItem[];
   total: number;
-  imageDataUri: string;
+  imageUrl: string;
 }

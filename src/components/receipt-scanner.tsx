@@ -4,18 +4,20 @@ import { useState, useCallback } from 'react';
 import { UploadCloud, LoaderCircle, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { extractLineItems } from '@/ai/flows/extract-line-items';
-import type { Receipt } from '@/types';
 import { ReceiptDisplay } from './receipt-display';
-import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { useFirestoreReceipts, type ReceiptForUpload } from '@/hooks/use-firestore-receipts';
 import { Button } from './ui/button';
+import type { Receipt } from '@/types';
 
 type ScanState = 'idle' | 'scanning' | 'success' | 'error';
+type ScannableReceipt = Omit<Receipt, 'id' | 'userId'>;
 
 export function ReceiptScanner() {
   const { toast } = useToast();
-  const { addReceipt } = useReceiptStore();
+  const { addReceipt } = useFirestoreReceipts();
   const [scanState, setScanState] = useState<ScanState>('idle');
-  const [scannedReceipt, setScannedReceipt] = useState<Receipt | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [scannedReceipt, setScannedReceipt] = useState<ScannableReceipt | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
   const handleFileChange = useCallback(async (file: File | null) => {
@@ -52,7 +54,6 @@ export function ReceiptScanner() {
         let formattedDate;
         try {
             const parsedDate = new Date(result.transactionDate);
-            // Check if the parsed date is valid and not in the future
             if (isNaN(parsedDate.getTime()) || parsedDate > new Date()) {
                 throw new Error('Invalid date format from AI');
             }
@@ -62,13 +63,12 @@ export function ReceiptScanner() {
             formattedDate = new Date().toLocaleDateString();
         }
 
-        const newReceipt: Receipt = {
-          id: new Date().toISOString(),
+        const newReceipt: ScannableReceipt = {
           merchantName: result.merchantName,
           date: formattedDate,
           lineItems: result.lineItems,
           total,
-          imageDataUri: receiptDataUri,
+          imageUrl: receiptDataUri,
         };
         setScannedReceipt(newReceipt);
         setScanState('success');
@@ -101,17 +101,35 @@ export function ReceiptScanner() {
   };
   
   const handleReceiptUpdate = useCallback((updatedReceipt: Receipt) => {
-    setScannedReceipt(updatedReceipt);
+     const { id, userId, ...rest } = updatedReceipt;
+    setScannedReceipt(rest);
   }, []);
 
-  const handleSaveReceipt = () => {
+  const handleSaveReceipt = async () => {
     if (scannedReceipt) {
-      addReceipt(scannedReceipt);
-      toast({
-        title: 'Receipt Saved!',
-        description: 'You can now ask the chatbot about this receipt in the overview.',
-      });
-      resetScanner();
+      setIsSaving(true);
+      const receiptToUpload: ReceiptForUpload = {
+        ...scannedReceipt,
+        imageDataUri: scannedReceipt.imageUrl,
+      };
+      
+      try {
+        await addReceipt(receiptToUpload);
+        toast({
+          title: 'Receipt Saved!',
+          description: 'You can now find it in the spending overview.',
+        });
+        resetScanner();
+      } catch (error) {
+         console.error('Failed to save receipt:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Save Failed',
+          description: 'There was an error saving your receipt. Please try again.',
+        });
+      } finally {
+        setIsSaving(false);
+      }
     }
   };
 
@@ -119,6 +137,7 @@ export function ReceiptScanner() {
     setScanState('idle');
     setScannedReceipt(null);
     setErrorMessage('');
+    setIsSaving(false);
   };
 
   return (
@@ -142,11 +161,11 @@ export function ReceiptScanner() {
         </div>
       )}
 
-      {scanState === 'scanning' && (
+      {(scanState === 'scanning' || isSaving) && (
         <div className="flex flex-col items-center justify-center p-12 text-center">
           <LoaderCircle className="w-12 h-12 animate-spin text-primary" />
-          <p className="mt-4 font-semibold text-lg">Scanning your receipt...</p>
-          <p className="text-muted-foreground">The AI is working its magic.</p>
+          <p className="mt-4 font-semibold text-lg">{isSaving ? 'Saving receipt...' : 'Scanning your receipt...'}</p>
+          <p className="text-muted-foreground">{isSaving ? 'Please wait a moment.' : 'The AI is working its magic.'}</p>
         </div>
       )}
 
@@ -159,14 +178,14 @@ export function ReceiptScanner() {
         </div>
       )}
       
-      {scanState === 'success' && scannedReceipt && (
+      {scanState === 'success' && scannedReceipt && !isSaving && (
         <div>
             <h2 className="text-xl font-headline font-semibold mb-2">Review and Edit Receipt</h2>
             <p className="text-sm text-muted-foreground mb-4">
               Please review the details extracted by the AI. You can edit any field, add missing items, or remove incorrect ones before saving.
             </p>
             <ReceiptDisplay
-              receipt={scannedReceipt}
+              receipt={{...scannedReceipt, id: '', userId: ''}}
               isEditable={true}
               onUpdate={handleReceiptUpdate}
             />

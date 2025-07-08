@@ -5,7 +5,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { useFirestoreReceipts } from '@/hooks/use-firestore-receipts';
 import { answerSpendingQuery } from '@/ai/flows/natural-language-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,7 @@ interface Message {
 }
 
 export function SpendingChatbot() {
-  const { receipts, isInitialized } = useReceiptStore();
+  const { receipts, isLoading: isReceiptsLoading } = useFirestoreReceipts();
   const [messages, setMessages] = useState<Message[]>([]);
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -38,7 +38,7 @@ export function SpendingChatbot() {
     e.preventDefault();
     if (!query.trim() || isLoading) return;
 
-    if (!isInitialized || receipts.length === 0) {
+    if (receipts.length === 0) {
       toast({
         variant: 'destructive',
         title: 'No Receipts Found',
@@ -55,8 +55,8 @@ export function SpendingChatbot() {
     setQuery('');
 
     try {
-      // Omit imageDataUri to avoid exceeding token limit
-      const sanitizedReceipts = receipts.map(({ imageDataUri, ...rest }) => rest);
+      // Omit image and user data to avoid exceeding token limit
+      const sanitizedReceipts = receipts.map(({ imageUrl, userId, ...rest }) => rest);
       const receiptData = JSON.stringify(sanitizedReceipts);
       
       const result = await answerSpendingQuery({ messages: newMessages, receiptData });
@@ -131,12 +131,12 @@ export function SpendingChatbot() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g., What was my most expensive receipt?"
-            disabled={isLoading || !isInitialized}
+            disabled={isLoading || isReceiptsLoading}
           />
           <Button
             type="submit"
             size="icon"
-            disabled={isLoading || !query.trim() || !isInitialized}
+            disabled={isLoading || !query.trim() || isReceiptsLoading}
           >
             {isLoading ? (
               <LoaderCircle className="animate-spin" />

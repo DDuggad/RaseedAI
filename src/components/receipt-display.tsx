@@ -45,7 +45,7 @@ export function ReceiptDisplay({ receipt, isEditable = false, onUpdate = () => {
     });
   };
   
-  const handleFieldChange = (field: keyof Omit<Receipt, 'lineItems' | 'total' | 'id' | 'imageDataUri'>, value: string) => {
+  const handleFieldChange = (field: keyof Omit<Receipt, 'lineItems' | 'total' | 'id' | 'imageUrl' | 'userId'>, value: string) => {
     onUpdate({ ...receipt, [field]: value });
   };
   
@@ -57,9 +57,8 @@ export function ReceiptDisplay({ receipt, isEditable = false, onUpdate = () => {
         currentItem.description = value;
     } else {
         const numericValue = value === '' ? 0 : parseFloat(value);
-        // Only update if it's a valid non-negative number
         if (!isNaN(numericValue) && numericValue >= 0) {
-            currentItem[field] = numericValue;
+            currentItem[field as 'quantity' | 'price'] = numericValue;
         }
     }
 
@@ -197,7 +196,7 @@ export function ReceiptDisplay({ receipt, isEditable = false, onUpdate = () => {
               <h3 className="font-headline text-lg font-semibold mb-2">Receipt Image</h3>
               <div className="aspect-w-3 aspect-h-4 rounded-md overflow-hidden ring-1 ring-border">
                 <Image
-                  src={receipt.imageDataUri}
+                  src={receipt.imageUrl}
                   alt="Scanned receipt"
                   width={300}
                   height={400}
