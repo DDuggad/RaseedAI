@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { auth } from '@/lib/firebase';
 import { 
   GoogleAuthProvider, 
-  signInWithPopup, 
+  signInWithRedirect, 
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword
 } from 'firebase/auth';
@@ -28,8 +28,9 @@ export default function LoginPage() {
     setIsGoogleSigningIn(true);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      // The redirect will be handled by the AuthProvider
+      await signInWithRedirect(auth, provider);
+      // The user will be redirected away. The AuthProvider will handle the login state
+      // when they are redirected back to the app.
     } catch (error: any) {
       console.error("Google sign-in error", error);
       toast({
@@ -37,7 +38,6 @@ export default function LoginPage() {
         title: 'Sign-in Failed',
         description: error.message || 'Could not sign in with Google. Please try again.',
       });
-    } finally {
       setIsGoogleSigningIn(false);
     }
   };
