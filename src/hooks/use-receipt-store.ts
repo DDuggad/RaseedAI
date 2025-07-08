@@ -25,9 +25,14 @@ export const useReceiptStore = create<ReceiptState>()(
         }));
       },
       deleteReceipt: (receiptId) => {
-        set((state) => ({
-          receipts: state.receipts.filter((r) => r.id !== receiptId),
-        }));
+        set((state) => {
+          const newReceipts = [...state.receipts];
+          const index = newReceipts.findIndex((r) => r.id === receiptId);
+          if (index > -1) {
+            newReceipts.splice(index, 1);
+          }
+          return { receipts: newReceipts };
+        });
       },
     }),
     {
