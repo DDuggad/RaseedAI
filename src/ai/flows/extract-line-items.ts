@@ -15,18 +15,27 @@ const ExtractLineItemsInputSchema = z.object({
 export type ExtractLineItemsInput = z.infer<typeof ExtractLineItemsInputSchema>;
 
 const ExtractLineItemsOutputSchema = z.object({
-  lineItems: z.array(
-    z.object({
-      description: z.string().describe('Description of the item.'),
-      quantity: z.number().describe('Quantity of the item.'),
-      price: z.number().describe('Price of the item.'),
-    })
-  ).
-    describe('The line items extracted from the receipt.')
+  merchantName: z.string().describe('The name of the merchant or store.'),
+  transactionDate: z
+    .string()
+    .describe('The date of the transaction in YYYY-MM-DD format.'),
+  lineItems: z
+    .array(
+      z.object({
+        description: z.string().describe('Description of the item.'),
+        quantity: z.number().describe('Quantity of the item.'),
+        price: z.number().describe('Price of the item.'),
+      })
+    )
+    .describe('The line items extracted from the receipt.'),
 });
-export type ExtractLineItemsOutput = z.infer<typeof ExtractLineItemsOutputSchema>;
+export type ExtractLineItemsOutput = z.infer<
+  typeof ExtractLineItemsOutputSchema
+>;
 
-export async function extractLineItems(input: ExtractLineItemsInput): Promise<ExtractLineItemsOutput> {
+export async function extractLineItems(
+  input: ExtractLineItemsInput
+): Promise<ExtractLineItemsOutput> {
   return extractLineItemsFlow(input);
 }
 
@@ -36,9 +45,9 @@ const prompt = ai.definePrompt({
   output: {schema: ExtractLineItemsOutputSchema},
   prompt: `You are an expert receipt parser.
 
-You will be provided a photo of a receipt, and your job is to extract the line items, quantities, and prices from the receipt.
+You will be provided a photo of a receipt, and your job is to extract the merchant name, transaction date, line items, quantities, and prices from the receipt.
 
-Return a JSON array of line items, where each line item has a description, quantity, and price.
+Return a JSON object with the merchant name, transaction date, and an array of line items. Each line item should have a description, quantity, and price.
 
 Receipt: {{media url=receiptDataUri}}
 `,
@@ -50,7 +59,7 @@ const extractLineItemsFlow = ai.defineFlow(
     inputSchema: ExtractLineItemsInputSchema,
     outputSchema: ExtractLineItemsOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await prompt(input);
     return output!;
   }

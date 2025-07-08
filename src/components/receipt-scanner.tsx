@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import { UploadCloud, LoaderCircle, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { extractLineItems } from '@/ai/flows/extract-line-items';
-import type { Receipt, LineItem } from '@/types';
+import type { Receipt } from '@/types';
 import { ReceiptDisplay } from './receipt-display';
 import { useReceiptStore } from '@/hooks/use-receipt-store';
 import { Button } from './ui/button';
@@ -43,11 +43,29 @@ export function ReceiptScanner() {
         if (!result.lineItems || result.lineItems.length === 0) {
             throw new Error('No line items found. Please try another image.');
         }
+        if (!result.merchantName || !result.transactionDate) {
+          throw new Error('Could not extract merchant name or date. Please try another image.');
+        }
 
         const total = result.lineItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+        
+        let formattedDate;
+        try {
+            const parsedDate = new Date(result.transactionDate);
+            // Check if the parsed date is valid and not in the future
+            if (isNaN(parsedDate.getTime()) || parsedDate > new Date()) {
+                throw new Error('Invalid date format from AI');
+            }
+            formattedDate = parsedDate.toLocaleDateString();
+        } catch (e) {
+            console.warn("Could not parse extracted date, falling back to today's date.");
+            formattedDate = new Date().toLocaleDateString();
+        }
+
         const newReceipt: Receipt = {
           id: new Date().toISOString(),
-          date: new Date().toLocaleDateString(),
+          merchantName: result.merchantName,
+          date: formattedDate,
           lineItems: result.lineItems,
           total,
           imageDataUri: receiptDataUri,
@@ -87,7 +105,7 @@ export function ReceiptScanner() {
       addReceipt(scannedReceipt);
       toast({
         title: 'Receipt Saved!',
-        description: 'You can view it in the Spending Overview.',
+        description: 'You can now ask the chatbot about this receipt in the overview.',
       });
       resetScanner();
     }

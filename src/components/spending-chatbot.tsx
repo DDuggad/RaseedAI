@@ -1,0 +1,137 @@
+/**
+ * @fileoverview A chatbot component for querying spending data.
+ * It allows users to ask natural language questions about their saved receipts.
+ */
+'use client';
+
+import { useState } from 'react';
+import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { answerSpendingQuery } from '@/ai/flows/natural-language-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Send, LoaderCircle, Bot } from 'lucide-react';
+import { useToast } from './ui/use-toast';
+
+interface Message {
+  role: 'user' | 'bot';
+  content: string;
+}
+
+export function SpendingChatbot() {
+  const { receipts, isInitialized } = useReceiptStore();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [query, setQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleQuery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!query.trim() || isLoading) return;
+
+    if (!isInitialized || receipts.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'No Receipts Found',
+        description: 'Please scan at least one receipt before asking questions.',
+      });
+      return;
+    }
+
+    const userMessage: Message = { role: 'user', content: query };
+    setMessages((prev) => [...prev, userMessage]);
+    setIsLoading(true);
+    setQuery('');
+
+    try {
+      const receiptData = JSON.stringify(receipts);
+      const result = await answerSpendingQuery({ query, receiptData });
+      const botMessage: Message = { role: 'bot', content: result.answer };
+      setMessages((prev) => [...prev, botMessage]);
+    } catch (error) {
+      console.error('Chatbot query failed:', error);
+      const errorMessage: Message = {
+        role: 'bot',
+        content: 'Sorry, I had trouble understanding that. Please try again.',
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-headline flex items-center gap-2">
+          <Bot />
+          Ask About Your Spending
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="h-64 overflow-y-auto p-4 border rounded-md mb-4 flex flex-col gap-4 bg-muted/20">
+          {messages.length === 0 ? (
+            <div className="text-center text-muted-foreground m-auto">
+              <p>Ask me anything about your saved receipts!</p>
+              <p className="text-sm">e.g., "How much did I spend on groceries?"</p>
+            </div>
+          ) : (
+            messages.map((msg, index) => (
+              <div
+                key={index}
+                className={`flex gap-2 items-start ${
+                  msg.role === 'user' ? 'justify-end' : ''
+                }`}
+              >
+                {msg.role === 'bot' && (
+                  <div className="p-2 rounded-full bg-primary/20 shrink-0">
+                    <Bot className="size-5 text-primary" />
+                  </div>
+                )}
+                <div
+                  className={`max-w-[80%] p-3 rounded-lg ${
+                    msg.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-card'
+                  }`}
+                >
+                  {msg.content}
+                </div>
+              </div>
+            ))
+          )}
+          {isLoading && (
+            <div className="flex gap-2 items-start">
+              <div className="p-2 rounded-full bg-primary/20 shrink-0">
+                <Bot className="size-5 text-primary" />
+              </div>
+              <div className="max-w-[80%] p-3 rounded-lg bg-card flex items-center gap-2">
+                <LoaderCircle className="animate-spin size-4" /> Thinking...
+              </div>
+            </div>
+          )}
+        </div>
+        <form onSubmit={handleQuery} className="flex gap-2">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="e.g., What was my most expensive receipt?"
+            disabled={isLoading || !isInitialized}
+          />
+          <Button
+            type="submit"
+            size="icon"
+            disabled={isLoading || !query.trim() || !isInitialized}
+          >
+            {isLoading ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <Send />
+            )}
+            <span className="sr-only">Send</span>
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

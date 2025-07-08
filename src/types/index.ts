@@ -6,6 +6,7 @@ export interface LineItem {
 
 export interface Receipt {
   id: string;
+  merchantName: string;
   date: string;
   lineItems: LineItem[];
   total: number;
