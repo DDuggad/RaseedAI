@@ -100,6 +100,10 @@ export function ReceiptScanner() {
     handleFileChange(file || null);
   };
   
+  const handleReceiptUpdate = useCallback((updatedReceipt: Receipt) => {
+    setScannedReceipt(updatedReceipt);
+  }, []);
+
   const handleSaveReceipt = () => {
     if (scannedReceipt) {
       addReceipt(scannedReceipt);
@@ -157,8 +161,15 @@ export function ReceiptScanner() {
       
       {scanState === 'success' && scannedReceipt && (
         <div>
-            <h2 className="text-xl font-headline font-semibold mb-4">Scanned Receipt Details</h2>
-            <ReceiptDisplay receipt={scannedReceipt} />
+            <h2 className="text-xl font-headline font-semibold mb-2">Review and Edit Receipt</h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Please review the details extracted by the AI. You can edit any field, add missing items, or remove incorrect ones before saving.
+            </p>
+            <ReceiptDisplay
+              receipt={scannedReceipt}
+              isEditable={true}
+              onUpdate={handleReceiptUpdate}
+            />
             <div className="flex justify-end gap-2 mt-6">
                 <Button variant="outline" onClick={resetScanner}>Scan Another</Button>
                 <Button onClick={handleSaveReceipt} className="bg-accent hover:bg-accent/90">Save Receipt</Button>
