@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { UploadCloud, LoaderCircle, AlertCircle } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { extractLineItems } from '@/ai/flows/extract-line-items';
 import { ReceiptDisplay } from './receipt-display';
@@ -17,7 +17,9 @@ export function ReceiptScanner() {
   const { addReceipt } = useFirestoreReceipts();
   const [scanState, setScanState] = useState<ScanState>('idle');
   const [isSaving, setIsSaving] = useState(false);
-  const [scannedReceipt, setScannedReceipt] = useState<ScannableReceipt | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedReceipt, setEditedReceipt] = useState<ScannableReceipt | null>(null);
+  const [originalReceipt, setOriginalReceipt] = useState<ScannableReceipt | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
   const handleFileChange = useCallback(async (file: File | null) => {
@@ -34,7 +36,9 @@ export function ReceiptScanner() {
 
     setScanState('scanning');
     setErrorMessage('');
-    setScannedReceipt(null);
+    setEditedReceipt(null);
+    setOriginalReceipt(null);
+    setIsEditing(false);
 
     const reader = new FileReader();
     reader.readAsDataURL(file);
@@ -70,7 +74,8 @@ export function ReceiptScanner() {
           total,
           imageUrl: receiptDataUri,
         };
-        setScannedReceipt(newReceipt);
+        setOriginalReceipt(newReceipt);
+        setEditedReceipt(newReceipt);
         setScanState('success');
       } catch (error) {
         console.error('AI processing failed:', error);
@@ -102,15 +107,15 @@ export function ReceiptScanner() {
   
   const handleReceiptUpdate = useCallback((updatedReceipt: Receipt) => {
      const { id, userId, ...rest } = updatedReceipt;
-    setScannedReceipt(rest);
+    setEditedReceipt(rest);
   }, []);
 
   const handleSaveReceipt = async () => {
-    if (scannedReceipt) {
+    if (editedReceipt) {
       setIsSaving(true);
       const receiptToUpload: ReceiptForUpload = {
-        ...scannedReceipt,
-        imageDataUri: scannedReceipt.imageUrl,
+        ...editedReceipt,
+        imageDataUri: editedReceipt.imageUrl,
       };
       
       try {
@@ -135,10 +140,17 @@ export function ReceiptScanner() {
 
   const resetScanner = () => {
     setScanState('idle');
-    setScannedReceipt(null);
+    setEditedReceipt(null);
+    setOriginalReceipt(null);
     setErrorMessage('');
     setIsSaving(false);
+    setIsEditing(false);
   };
+  
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditedReceipt(originalReceipt);
+  }
 
   return (
     <div className="w-full">
@@ -178,20 +190,37 @@ export function ReceiptScanner() {
         </div>
       )}
       
-      {scanState === 'success' && scannedReceipt && !isSaving && (
+      {scanState === 'success' && editedReceipt && !isSaving && (
         <div>
-            <h2 className="text-xl font-headline font-semibold mb-2">Review and Edit Receipt</h2>
+            <h2 className="text-xl font-headline font-semibold mb-2">
+              {isEditing ? 'Edit Receipt' : 'Review Receipt'}
+            </h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Please review the details extracted by the AI. You can edit any field, add missing items, or remove incorrect ones before saving.
+              {isEditing 
+                ? 'You can edit any field, add missing items, or remove incorrect ones before saving.' 
+                : 'Please review the details extracted by the AI. Click "Edit" to make changes or "Save" to approve.'}
             </p>
             <ReceiptDisplay
-              receipt={{...scannedReceipt, id: '', userId: ''}}
-              isEditable={true}
+              receipt={{...editedReceipt, id: '', userId: ''}}
+              isEditable={isEditing}
               onUpdate={handleReceiptUpdate}
             />
             <div className="flex justify-end gap-2 mt-6">
-                <Button variant="outline" onClick={resetScanner}>Scan Another</Button>
-                <Button onClick={handleSaveReceipt} className="bg-accent hover:bg-accent/90">Save Receipt</Button>
+              {isEditing ? (
+                 <>
+                  <Button variant="outline" onClick={handleCancelEdit}>Cancel</Button>
+                  <Button onClick={handleSaveReceipt} className="bg-accent hover:bg-accent/90">Save Changes</Button>
+                 </>
+              ) : (
+                <>
+                  <Button variant="outline" onClick={resetScanner}>Scan Another</Button>
+                  <Button variant="secondary" onClick={() => setIsEditing(true)}>
+                    <Edit className="mr-2 size-4" />
+                    Edit
+                  </Button>
+                  <Button onClick={handleSaveReceipt} className="bg-accent hover:bg-accent/90">Save Receipt</Button>
+                </>
+              )}
             </div>
         </div>
       )}
