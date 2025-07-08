@@ -69,7 +69,7 @@ export function useFirestoreReceipts() {
         toast({
           variant: 'destructive',
           title: 'Error Fetching Receipts',
-          description: 'Could not load your saved receipts.',
+          description: 'Could not load your saved receipts. Please check your Firestore security rules.',
         });
         setIsLoading(false);
       }
@@ -103,7 +103,7 @@ export function useFirestoreReceipts() {
       toast({
         variant: 'destructive',
         title: 'Save Failed',
-        description: 'There was an error saving your receipt.',
+        description: 'There was an error saving your receipt. Please check your Firestore security rules.',
       });
        throw error; // re-throw to be caught in component
     }
@@ -130,7 +130,7 @@ export function useFirestoreReceipts() {
         toast({
             variant: 'destructive',
             title: 'Delete Failed',
-            description: 'Could not delete the receipt.',
+            description: 'Could not delete the receipt. Please check your Firestore security rules.',
         });
     }
   }, [user, toast]);
