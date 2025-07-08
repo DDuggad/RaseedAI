@@ -41,10 +41,11 @@ export function useFirestoreReceipts() {
 
     setIsLoading(true);
     const receiptsCol = collection(db, 'receipts');
+    // Temporarily removing `orderBy` to diagnose permission/indexing issue
     const q = query(
       receiptsCol,
-      where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.uid)
+      // orderBy('createdAt', 'desc')
     );
 
     const unsubscribe = onSnapshot(
