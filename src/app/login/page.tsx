@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import { 
   GoogleAuthProvider, 
@@ -15,21 +16,33 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/components/providers/auth-provider';
+import { LoaderCircle } from 'lucide-react';
 
 export default function LoginPage() {
   const { toast } = useToast();
+  const router = useRouter();
+  const { user, isLoading: isAuthLoading } = useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
 
+  useEffect(() => {
+    // If the user is already logged in, redirect them away from the login page.
+    if (user && !isAuthLoading) {
+      router.push('/');
+    }
+  }, [user, isAuthLoading, router]);
+
   const handleGoogleSignIn = async () => {
     setIsGoogleSigningIn(true);
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      // The redirection is now handled by the AppLayout component
+      // On successful sign-in, the useEffect above will trigger the redirect.
     } catch (error: any) {
       console.error("Google sign-in error", error);
        if (error.code !== 'auth/popup-closed-by-user') {
@@ -49,7 +62,7 @@ export default function LoginPage() {
     setIsSigningUp(true);
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      // The redirection is now handled by the AppLayout component
+      // On successful sign-up, the useEffect above will trigger the redirect.
     } catch (error: any) {
       console.error("Sign-up error", error);
        toast({
@@ -67,7 +80,7 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // The redirection is now handled by the AppLayout component
+      // On successful sign-in, the useEffect above will trigger the redirect.
     } catch (error: any)
     {
       console.error("Sign-in error", error);
@@ -82,6 +95,15 @@ export default function LoginPage() {
   }
   
   const isLoading = isSigningIn || isSigningUp || isGoogleSigningIn;
+
+  // While checking auth state or if user is logged in, show a loader
+  if (isAuthLoading || user) {
+     return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <LoaderCircle className="animate-spin size-8 text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">

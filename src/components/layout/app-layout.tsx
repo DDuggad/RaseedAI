@@ -39,11 +39,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       // If the user is not logged in and not on the login page,
       // send them to the login page.
       router.push('/login');
-    } else if (user && isAuthPage) {
-      // If the user is logged in and on the login page,
-      // send them to the home page.
-      router.push('/');
-    }
+    } 
+    // The login page itself will handle redirecting logged-in users away.
+    // This simplifies the logic here and prevents race conditions.
+
   }, [user, isLoading, pathname, router]);
 
 
@@ -55,7 +54,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If there's a user, show the full app layout.
+  // If there's no user and we're not on the login page, the useEffect will redirect.
+  // In the meantime, we can show a loader. This also covers the case where the user
+  // is logged out and we are about to redirect them to the login page.
+  if (!user && pathname !== '/login') {
+     return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <LoaderCircle className="animate-spin size-8 text-primary" />
+      </div>
+    );
+  }
+
+  // If there's no user but we are on the login page, render the login page.
+  if (!user && pathname === '/login') {
+    return <>{children}</>;
+  }
+
+  // If we get here, there is a user, so show the full app layout.
   if (user) {
     return (
       <SidebarProvider>
@@ -126,13 +141,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </SidebarProvider>
     );
   }
-
-  // If there's no user, but we are on the login page, render the login page.
-  if (!user && pathname === '/login') {
-    return <>{children}</>;
-  }
-
-  // If we're in a redirecting state (e.g., logged out but not on /login yet), show a loader.
+  
+  // This is a fallback case, should not be reached often.
   return (
     <div className="flex h-screen w-full items-center justify-center bg-background">
       <LoaderCircle className="animate-spin size-8 text-primary" />
