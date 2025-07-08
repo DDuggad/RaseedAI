@@ -30,20 +30,20 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname === '/'} tooltip="Scan Receipt">
-                <Link href="/">
+              <Link href="/" legacyBehavior passHref>
+                <SidebarMenuButton as="a" isActive={pathname === '/'} tooltip="Scan Receipt">
                   <Scan />
                   <span>Scan Receipt</span>
-                </Link>
-              </SidebarMenuButton>
+                </SidebarMenuButton>
+              </Link>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname === '/overview'} tooltip="Spending Overview">
-                <Link href="/overview">
+              <Link href="/overview" legacyBehavior passHref>
+                <SidebarMenuButton as="a" isActive={pathname === '/overview'} tooltip="Spending Overview">
                   <FileText />
                   <span>Spending Overview</span>
-                </Link>
-              </SidebarMenuButton>
+                </SidebarMenuButton>
+              </Link>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
