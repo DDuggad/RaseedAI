@@ -12,7 +12,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/icons';
-import { Scan, FileText, LogOut } from 'lucide-react';
+import { Scan, FileText, LogOut, LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../providers/auth-provider';
@@ -23,13 +23,28 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user } = useAuth();
-
-  if (!user) return null; // Or a loading spinner, AuthProvider handles redirects
+  const { user, isLoading } = useAuth();
 
   const handleSignOut = async () => {
     await auth.signOut();
   };
+
+  const isAuthPage = pathname === '/login';
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <LoaderCircle className="animate-spin size-8 text-primary" />
+      </div>
+    );
+  }
+
+  // On login page, or if there's no user (redirect is happening),
+  // just render the children without the layout.
+  // This avoids showing the layout on the login page or during the redirect flash.
+  if (isAuthPage || !user) {
+    return <>{children}</>;
+  }
 
   return (
     <SidebarProvider>
