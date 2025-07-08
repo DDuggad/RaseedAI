@@ -15,9 +15,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -29,8 +31,7 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      // The AuthProvider will handle the login state
-      // and the AppLayout will redirect to the home page.
+      router.push('/');
     } catch (error: any) {
       console.error("Google sign-in error", error);
        if (error.code !== 'auth/popup-closed-by-user') {
@@ -50,7 +51,7 @@ export default function LoginPage() {
     setIsSigningUp(true);
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      // Redirect is handled by AuthProvider/AppLayout
+      router.push('/');
     } catch (error: any) {
       console.error("Sign-up error", error);
        toast({
@@ -68,7 +69,7 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // Redirect is handled by AuthProvider/AppLayout
+      router.push('/');
     } catch (error: any)
     {
       console.error("Sign-in error", error);
