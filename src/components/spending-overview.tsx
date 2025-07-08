@@ -6,10 +6,21 @@ import { Button } from './ui/button';
 import { ReceiptDisplay } from './receipt-display';
 import { Skeleton } from './ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
-import { FileQuestion } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
+import { FileQuestion, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export function SpendingOverview() {
-  const { receipts, isInitialized } = useReceiptStore();
+  const { receipts, deleteReceipt, isInitialized } = useReceiptStore();
+  const { toast } = useToast();
+
+  const handleDelete = (id: string) => {
+    deleteReceipt(id);
+    toast({
+      title: 'Receipt Deleted',
+      description: 'The receipt has been successfully removed.',
+    });
+  };
 
   if (!isInitialized) {
     return (
@@ -44,9 +55,33 @@ export function SpendingOverview() {
       {receipts.slice().reverse().map((receipt) => (
         <Dialog key={receipt.id}>
           <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle>Receipt</CardTitle>
-              <CardDescription>{receipt.date}</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between">
+              <div className="overflow-hidden pr-2">
+                <CardTitle className="truncate font-headline">{receipt.merchantName}</CardTitle>
+                <CardDescription>{receipt.date}</CardDescription>
+              </div>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive -mt-2 -mr-2 shrink-0">
+                    <Trash2 className="size-4" />
+                    <span className="sr-only">Delete Receipt</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete this receipt.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleDelete(receipt.id)} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </CardHeader>
             <CardContent className="flex-grow flex flex-col justify-end">
               <div className="text-3xl font-bold font-headline mb-4">₹{receipt.total.toFixed(2)}</div>

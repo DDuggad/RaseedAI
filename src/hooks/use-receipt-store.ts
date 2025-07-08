@@ -24,13 +24,27 @@ export function useReceiptStore() {
 
   const addReceipt = useCallback((receipt: Receipt) => {
     try {
-      const updatedReceipts = [...receipts, receipt];
-      setReceipts(updatedReceipts);
-      window.localStorage.setItem(STORE_KEY, JSON.stringify(updatedReceipts));
+      setReceipts((prevReceipts) => {
+        const updatedReceipts = [...prevReceipts, receipt];
+        window.localStorage.setItem(STORE_KEY, JSON.stringify(updatedReceipts));
+        return updatedReceipts;
+      });
     } catch (error) {
       console.error('Failed to save receipt to local storage', error);
     }
-  }, [receipts]);
+  }, []);
 
-  return { receipts, addReceipt, isInitialized };
+  const deleteReceipt = useCallback((id: string) => {
+    try {
+      setReceipts((prevReceipts) => {
+        const updatedReceipts = prevReceipts.filter((r) => r.id !== id);
+        window.localStorage.setItem(STORE_KEY, JSON.stringify(updatedReceipts));
+        return updatedReceipts;
+      });
+    } catch (error) {
+      console.error('Failed to delete receipt from local storage', error);
+    }
+  }, []);
+
+  return { receipts, addReceipt, deleteReceipt, isInitialized };
 }
