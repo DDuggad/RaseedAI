@@ -10,6 +10,7 @@ import {
   SidebarMenuButton,
   SidebarInset,
   SidebarFooter,
+  SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/icons';
 import { Scan, FileText, LogOut, LoaderCircle } from 'lucide-react';
@@ -100,8 +101,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </DropdownMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset className="p-4 md:p-6">
-        {children}
+      <SidebarInset className="p-0">
+        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b bg-background px-4 md:hidden">
+          <Link href="/" className="flex items-center gap-2">
+            <Logo className="size-7 text-primary" />
+            <span className="font-headline text-lg font-semibold">RaseedAI</span>
+          </Link>
+          <SidebarTrigger />
+        </header>
+        <div className="flex-1 overflow-y-auto p-4 md:p-6">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );
