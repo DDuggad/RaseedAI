@@ -57,14 +57,16 @@ export function ReceiptScanner() {
         
         let formattedDate;
         try {
+            // Validate the date format from the AI
             const parsedDate = new Date(result.transactionDate);
-            if (isNaN(parsedDate.getTime()) || parsedDate > new Date()) {
+            if (isNaN(parsedDate.getTime())) {
                 throw new Error('Invalid date format from AI');
             }
-            formattedDate = parsedDate.toLocaleDateString();
+            // Re-format to a consistent YYYY-MM-DD to be safe
+            formattedDate = parsedDate.toISOString().split('T')[0];
         } catch (e) {
             console.warn("Could not parse extracted date, falling back to today's date.");
-            formattedDate = new Date().toLocaleDateString();
+            formattedDate = new Date().toISOString().split('T')[0];
         }
 
         const newReceipt: ScannableReceipt = {
