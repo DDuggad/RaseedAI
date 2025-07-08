@@ -5,7 +5,7 @@ import { UploadCloud, LoaderCircle, AlertCircle, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { extractLineItems } from '@/ai/flows/extract-line-items';
 import { ReceiptDisplay } from './receipt-display';
-import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { useFirestoreReceipts } from '@/hooks/use-firestore-receipts';
 import { Button } from './ui/button';
 import type { Receipt } from '@/types';
 
@@ -14,7 +14,7 @@ type ScannableReceipt = Omit<Receipt, 'id' | 'userId'>;
 
 export function ReceiptScanner() {
   const { toast } = useToast();
-  const { addReceipt } = useReceiptStore();
+  const { addReceipt } = useFirestoreReceipts();
   const [scanState, setScanState] = useState<ScanState>('idle');
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -110,29 +110,19 @@ export function ReceiptScanner() {
     setEditedReceipt(rest);
   }, []);
 
-  const handleSaveReceipt = () => {
+  const handleSaveReceipt = async () => {
     if (editedReceipt) {
       setIsSaving(true);
-      // Simulate a short delay for better UX, since local saving is instant
-      setTimeout(() => {
-        try {
-          addReceipt(editedReceipt);
-          toast({
-            title: 'Receipt Saved!',
-            description: 'The receipt is now saved on this device.',
-          });
-          resetScanner();
-        } catch (error) {
-          console.error('Failed to save receipt locally:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Save Failed',
-            description: 'There was an error saving your receipt locally.',
-          });
-        } finally {
-          setIsSaving(false);
-        }
-      }, 500); // 500ms delay
+      try {
+        await addReceipt(editedReceipt);
+        // Toast is shown by the hook
+        resetScanner();
+      } catch (error) {
+        // Error toast is shown by the hook
+        console.error('Failed to save receipt to Firestore:', error);
+      } finally {
+        setIsSaving(false);
+      }
     }
   };
 

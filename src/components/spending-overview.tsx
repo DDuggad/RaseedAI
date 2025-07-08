@@ -1,26 +1,40 @@
 'use client';
 
-import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { useFirestoreReceipts } from '@/hooks/use-firestore-receipts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from './ui/button';
 import { ReceiptDisplay } from './receipt-display';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import { FileQuestion, Trash2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import type { Receipt } from '@/types';
+import { Skeleton } from './ui/skeleton';
 
 export function SpendingOverview() {
-  const { receipts, deleteReceipt } = useReceiptStore();
-  const { toast } = useToast();
+  const { receipts, isLoading, deleteReceipt } = useFirestoreReceipts();
 
   const handleDelete = (receipt: Receipt) => {
     deleteReceipt(receipt.id);
-    toast({
-      title: 'Receipt Deleted',
-      description: 'The receipt has been removed from this device.',
-    });
   };
+
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+           <Card key={i} className="flex flex-col">
+             <CardHeader>
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+             </CardHeader>
+             <CardContent className="flex-grow flex flex-col justify-end">
+                <Skeleton className="h-8 w-1/3 mb-4" />
+                <Skeleton className="h-10 w-full" />
+             </CardContent>
+           </Card>
+        ))}
+      </div>
+    );
+  }
 
   if (receipts.length === 0) {
     return (
@@ -53,7 +67,7 @@ export function SpendingOverview() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete this receipt from your device.
+                      This action cannot be undone. This will permanently delete this receipt from your account.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

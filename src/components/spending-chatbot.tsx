@@ -5,9 +5,9 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { useReceiptStore } from '@/hooks/use-receipt-store';
+import { useFirestoreReceipts } from '@/hooks/use-firestore-receipts';
 import { answerSpendingQuery } from '@/ai/flows/natural-language-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Send, LoaderCircle, Bot } from 'lucide-react';
@@ -19,11 +19,11 @@ interface Message {
 }
 
 export function SpendingChatbot() {
-  const { receipts } = useReceiptStore();
+  const { receipts, isLoading: receiptsLoading } = useFirestoreReceipts();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'bot',
-      content: "I can answer questions about your locally saved receipts. What would you like to know?",
+      content: "I can answer questions about your saved receipts. What would you like to know?",
     },
   ]);
   const [query, setQuery] = useState('');
@@ -47,7 +47,7 @@ export function SpendingChatbot() {
       toast({
         variant: 'destructive',
         title: 'No Receipts Found',
-        description: 'Please scan at least one receipt before asking questions.',
+        description: receiptsLoading ? 'Still loading your receipts, please wait a moment.' : 'Please scan at least one receipt before asking questions.',
       });
       return;
     }
@@ -86,6 +86,7 @@ export function SpendingChatbot() {
           <Bot />
           Ask About Your Spending
         </CardTitle>
+        {receiptsLoading && <CardDescription>Loading your receipts...</CardDescription>}
       </CardHeader>
       <CardContent>
         <div className="h-64 overflow-y-auto p-4 border rounded-md mb-4 flex flex-col gap-4 bg-muted/20">
@@ -129,13 +130,13 @@ export function SpendingChatbot() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="e.g., What was my most expensive receipt?"
-            disabled={isLoading}
+            placeholder={receiptsLoading ? "Loading receipts..." : "e.g., What was my most expensive receipt?"}
+            disabled={isLoading || receiptsLoading}
           />
           <Button
             type="submit"
             size="icon"
-            disabled={isLoading || !query.trim()}
+            disabled={isLoading || receiptsLoading || !query.trim()}
           >
             {isLoading ? (
               <LoaderCircle className="animate-spin" />
