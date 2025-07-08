@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { auth } from '@/lib/firebase';
 import { 
   GoogleAuthProvider, 
@@ -16,33 +15,23 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/components/providers/auth-provider';
 import { LoaderCircle } from 'lucide-react';
 
 export default function LoginPage() {
   const { toast } = useToast();
-  const router = useRouter();
-  const { user, isLoading: isAuthLoading } = useAuth();
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
 
-  useEffect(() => {
-    // If the user is already logged in, redirect them away from the login page.
-    if (user && !isAuthLoading) {
-      router.push('/');
-    }
-  }, [user, isAuthLoading, router]);
-
   const handleGoogleSignIn = async () => {
     setIsGoogleSigningIn(true);
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      // On successful sign-in, the useEffect above will trigger the redirect.
+      // On successful sign-in, AuthProvider will detect the change,
+      // and the top-level AppLayout will handle the redirect.
     } catch (error: any) {
       console.error("Google sign-in error", error);
        if (error.code !== 'auth/popup-closed-by-user') {
@@ -62,7 +51,7 @@ export default function LoginPage() {
     setIsSigningUp(true);
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      // On successful sign-up, the useEffect above will trigger the redirect.
+      // On successful sign-up, AppLayout will handle the redirect.
     } catch (error: any) {
       console.error("Sign-up error", error);
        toast({
@@ -80,7 +69,7 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // On successful sign-in, the useEffect above will trigger the redirect.
+      // On successful sign-in, AppLayout will handle the redirect.
     } catch (error: any)
     {
       console.error("Sign-in error", error);
@@ -95,15 +84,6 @@ export default function LoginPage() {
   }
   
   const isLoading = isSigningIn || isSigningUp || isGoogleSigningIn;
-
-  // While checking auth state or if user is logged in, show a loader
-  if (isAuthLoading || user) {
-     return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <LoaderCircle className="animate-spin size-8 text-primary" />
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -134,7 +114,7 @@ export default function LoginPage() {
                     <Input id="password-signin" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
                   </div>
                   <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isSigningIn ? 'Signing In...' : 'Sign In'}
+                    {isSigningIn ? <LoaderCircle className="animate-spin" /> : 'Sign In'}
                   </Button>
                 </div>
               </form>
@@ -151,7 +131,7 @@ export default function LoginPage() {
                     <Input id="password-signup" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
                   </div>
                   <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isSigningUp ? 'Creating Account...' : 'Create Account'}
+                    {isSigningUp ? <LoaderCircle className="animate-spin" /> : 'Create Account'}
                   </Button>
                 </div>
               </form>
@@ -167,7 +147,7 @@ export default function LoginPage() {
               </div>
             </div>
             <Button onClick={handleGoogleSignIn} variant="outline" className="w-full" disabled={isLoading}>
-              {isGoogleSigningIn ? 'Opening Popup...' : (
+              {isGoogleSigningIn ? <LoaderCircle className="animate-spin" /> : (
                 <>
                   <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 23.4 172.9 61.9l-76.2 64.5C308.6 102.3 280.9 96 248 96c-88.8 0-160.1 71.1-160.1 160.1s71.3 160.1 160.1 160.1c94.9 0 134.6-60.5 140.8-92.3H248v-73.8h236.1c2.3 12.7 3.9 26.9 3.9 41.4z"></path></svg>
                   Sign in with Google
