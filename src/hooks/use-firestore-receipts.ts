@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Receipt } from '@/types';
 import { useAuth } from '@/components/providers/auth-provider';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import {
   collection,
   addDoc,
@@ -15,12 +15,6 @@ import {
   serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
-import {
-  ref,
-  uploadString,
-  getDownloadURL,
-  deleteObject,
-} from 'firebase/storage';
 
 export type ReceiptForUpload = Omit<Receipt, 'id' | 'userId' | 'imageUrl'> & { imageDataUri: string };
 
@@ -67,17 +61,12 @@ export function useFirestoreReceipts() {
     if (!user) throw new Error('User not authenticated');
 
     const { imageDataUri, ...rest } = receiptData;
-    
-    const tempId = doc(collection(db, 'temp')).id;
-    const storageRef = ref(storage, `receipts/${user.uid}/${tempId}.jpg`);
-    const uploadResult = await uploadString(storageRef, imageDataUri, 'data_url');
-    const imageUrl = await getDownloadURL(uploadResult.ref);
 
     const receiptsRef = collection(db, 'users', user.uid, 'receipts');
     await addDoc(receiptsRef, {
       ...rest,
       userId: user.uid,
-      imageUrl,
+      imageUrl: imageDataUri, // Store the data URI directly
       createdAt: serverTimestamp(),
     });
   }, [user]);
@@ -87,15 +76,7 @@ export function useFirestoreReceipts() {
     
     const docRef = doc(db, 'users', user.uid, 'receipts', receipt.id);
     await deleteDoc(docRef);
-
-    const storageRef = ref(storage, receipt.imageUrl);
-    try {
-        await deleteObject(storageRef);
-    } catch (error: any) {
-        if (error.code !== 'storage/object-not-found') {
-            console.error("Error deleting receipt image: ", error);
-        }
-    }
+    // No longer need to delete from Storage
   }, [user]);
 
   return { receipts, addReceipt, deleteReceipt, isLoading };
