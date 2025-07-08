@@ -31,7 +31,7 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      router.push('/');
+      // The redirection is now handled by the AppLayout component
     } catch (error: any) {
       console.error("Google sign-in error", error);
        if (error.code !== 'auth/popup-closed-by-user') {
@@ -51,7 +51,7 @@ export default function LoginPage() {
     setIsSigningUp(true);
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      // The redirection is now handled by the AppLayout component
     } catch (error: any) {
       console.error("Sign-up error", error);
        toast({
@@ -69,7 +69,7 @@ export default function LoginPage() {
     setIsSigningIn(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      // The redirection is now handled by the AppLayout component
     } catch (error: any)
     {
       console.error("Sign-in error", error);
