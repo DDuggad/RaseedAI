@@ -3,6 +3,7 @@
 'use server';
 
 import {ai} from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import {z} from 'genkit';
 
 const ExtractLineItemsInputSchema = z.object({
@@ -41,6 +42,7 @@ export async function extractLineItems(
 
 const prompt = ai.definePrompt({
   name: 'extractLineItemsPrompt',
+  model: googleAI.model('gemini-2.5-flash'),
   input: {schema: ExtractLineItemsInputSchema},
   output: {schema: ExtractLineItemsOutputSchema},
   prompt: `You are an expert receipt parser.
