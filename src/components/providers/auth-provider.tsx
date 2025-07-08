@@ -44,7 +44,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, isLoading, pathname, router]);
 
-  if (isLoading) {
+  const isAuthPage = pathname === '/login';
+
+  // While checking auth state OR if a redirect is imminent, show a loader.
+  // This prevents rendering content that will just be replaced and fixes hydration errors.
+  if (isLoading || (!user && !isAuthPage) || (user && isAuthPage)) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <LoaderCircle className="animate-spin size-8 text-primary" />
@@ -52,14 +56,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
   }
   
-  if (!user && pathname !== '/login') {
-    return null; // or a loading spinner, AuthProvider logic will redirect
-  }
-  
-  if(pathname === '/login') {
+  // If on the login page (and not redirecting), render the children directly.
+  if (isAuthPage) {
     return <>{children}</>;
   }
 
+  // If authenticated and on a protected page, render the app layout.
   return (
     <AuthContext.Provider value={{ user, isLoading: isLoading }}>
         <AppLayout>
