@@ -4,7 +4,7 @@
  */
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useReceiptStore } from '@/hooks/use-receipt-store';
 import { answerSpendingQuery } from '@/ai/flows/natural-language-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,6 +24,15 @@ export function SpendingChatbot() {
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const messagesEndRef = useRef<null | HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isLoading]);
 
   const handleQuery = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +48,9 @@ export function SpendingChatbot() {
     }
 
     const userMessage: Message = { role: 'user', content: query };
-    setMessages((prev) => [...prev, userMessage]);
+    const newMessages = [...messages, userMessage];
+    
+    setMessages(newMessages);
     setIsLoading(true);
     setQuery('');
 
@@ -48,7 +59,7 @@ export function SpendingChatbot() {
       const sanitizedReceipts = receipts.map(({ imageDataUri, ...rest }) => rest);
       const receiptData = JSON.stringify(sanitizedReceipts);
       
-      const result = await answerSpendingQuery({ query, receiptData });
+      const result = await answerSpendingQuery({ messages: newMessages, receiptData });
       const botMessage: Message = { role: 'bot', content: result.answer };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
@@ -113,6 +124,7 @@ export function SpendingChatbot() {
               </div>
             </div>
           )}
+          <div ref={messagesEndRef} />
         </div>
         <form onSubmit={handleQuery} className="flex gap-2">
           <Input
